@@ -1,0 +1,37 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+  entries   Entry[]
+}
+
+model Entry {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date           DateTime @db.Date
+  sleepHours     Float?
+  focusMinutes   Int?
+  moodScore      Int?     // 1-10 scale
+  exerciseMinutes Int?
+  notes          String?
+  tags           Json?    // Store as JSON array
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([userId, date], name: "userId_date")
+  @@index([userId, date(sort: Desc)])
+  @@map("entries")
+}

@@ -1,0 +1,166 @@
+Life KPI Dashboard — Detailed System Design (Text-Only)
+
+A practical, scalable design for a personal analytics tool that tracks
+life KPIs (sleep, focus, mood, exercise) and produces trends and
+insights.
+
+============================================================ 1. Goals
+and Non-goals
+============================================================
+
+Goals: - Fast daily logging (≤ 30 seconds). - Accurate time-series
+storage and querying. - Useful insights: trends, streaks, baseline
+drift, correlations. - Privacy-first with export/import capability. -
+Deployable production-ready small web app.
+
+Non-goals (initial): - Medical diagnosis. - Complex ML pipelines. -
+Enterprise multi-tenant features.
+
+============================================================ 2. Users
+and Key Use Cases
+============================================================
+
+-   Single user on web/mobile browser.
+-   Log KPIs daily or backfill past entries.
+-   View 7/30/90-day summaries.
+-   Explore correlations and anomaly alerts.
+-   Export/import data (CSV or JSON).
+
+============================================================ 3.
+Recommended Tech Stack
+============================================================
+
+Frontend: - Next.js (React)
+
+Backend: - Next.js API routes OR Node.js (Express/Fastify)
+
+Database: - PostgreSQL - Supabase
+
+ORM/Migrations: - Prisma
+
+Charts: - Recharts or Chart.js
+
+Auth: - NextAuth (magic link) or secure sessions
+
+Hosting: - Vercel + Render/Fly.io OR Supabase
+
+Python alternative: - FastAPI + SQLAlchemy + Alembic + React/Next
+
+============================================================ 4.
+High-Level Architecture
+============================================================
+
+Three-layer architecture: Client UI → API → Database
+
+-   Client handles UI rendering and visualization.
+-   API handles CRUD + analytics calculations.
+-   Database stores raw daily entries.
+-   Optional background jobs for rollups and anomaly checks.
+
+============================================================ 5. Data
+Model ============================================================
+
+Core Tables:
+
+users: - id - email - created_at
+
+entries: - id - user_id - date - sleep_hours - focus_minutes -
+mood_score - exercise_minutes - notes - tags (jsonb) - created_at -
+updated_at
+
+Optional Tables:
+
+kpi_definitions: - id - user_id - key - name - unit - type - min/max
+
+kpi_values: - id - user_id - date - kpi_id - value_number/value_text
+
+rollups: - id - user_id - period_start - period_end - metrics (jsonb)
+
+Constraints: - Unique (user_id, date) - Index on (user_id, date DESC)
+
+============================================================ 6. API
+Design ============================================================
+
+Core CRUD: POST /api/entries GET
+/api/entries?from=YYYY-MM-DD&to=YYYY-MM-DD GET /api/entries/{id} PUT
+/api/entries/{id} DELETE /api/entries/{id}
+
+Analytics: GET /api/analytics/summary?window=7|30|90 GET
+/api/analytics/trends?metric=sleep_hours&window=90&smooth=7 GET
+/api/analytics/correlations?metrics=sleep_hours,mood_score GET
+/api/analytics/baseline?metric=focus_minutes GET
+/api/analytics/anomalies
+
+Export/Import: GET /api/export?format=csv|json POST /api/import
+
+============================================================ 7. Frontend
+Pages ============================================================
+
+-   Login (optional)
+-   Daily Log page
+-   Dashboard page (cards + charts)
+-   Insights page
+-   History page
+-   Settings page
+
+UX Principles: - Logging must be faster than spreadsheets. - Default
+view: last 7 days + key insight. - Show top insights first.
+
+============================================================ 8.
+Analytics Logic
+============================================================
+
+Basic Metrics: - 7/30/90-day averages - Streaks - Rolling 7-day
+average - Delta vs baseline (28-day mean)
+
+Correlations: - Pearson for linear relationships - Spearman for rank
+relationships - Require minimum data points (e.g., ≥10)
+
+Baseline Drift: - Compare 7-day average vs 28-day baseline - Flag
+deviation > 1 standard deviation
+
+Anomaly Detection: - Rule-based declines (X consecutive days) - Z-score
+deviation > 2σ
+
+============================================================ 9. Security
+and Privacy ============================================================
+
+-   HTTPS
+-   Secure cookies
+-   Row-level authorization
+-   Input validation
+-   Backup/export support
+-   Minimal logging and no third-party tracking by default
+
+============================================================ 10.
+Deployment and Operations
+============================================================
+
+-   Environment variables for DB and auth secrets
+-   Migration workflow in CI/CD
+-   Health check endpoint (/api/health)
+-   Rate limiting for sensitive endpoints
+-   Optional error monitoring (Sentry)
+
+============================================================ 11. Scaling
+Notes ============================================================
+
+-   On-demand analytics fine for single user.
+-   Add caching and precomputed rollups for multi-user mode.
+-   Prefer database-side aggregation.
+-   Paginate history queries.
+
+============================================================ 12.
+Milestone Plan
+============================================================
+
+Milestone 1: - Logging + DB integration - Unique daily entries
+
+Milestone 2: - Dashboard with summary cards and charts
+
+Milestone 3: - Correlations + baseline detection + alerts
+
+Milestone 4: - Export/import - Deployment - Monitoring
+
+Appendix: Start with 3 KPIs (Sleep, Focus, Mood). Add Exercise once
+workflow is smooth.
